@@ -10,7 +10,7 @@ Uygulama her oturumun durumunu, araç çağrılarını, dosya etkinliğini ve ra
 
 ## Neler yapabiliyor?
 
-- Üç uzmanı paralel başlatır ve koordinatörü uzmanlar bittikten sonra çalıştırır.
+- Seçtiğin uzmanları paralel başlatır ve koordinatörü uzmanlar bittikten sonra çalıştırır.
 - Bir uzman hata verirse diğer raporlarla devam eder ve eksik incelemeyi sonuçta işaretler.
 - Canlı haritada ajanlara tıklayarak raporlarına geçmeyi, haritayı döndürmeyi ve yakınlaştırmayı sağlar.
 - Olay akışını araç çağrısı, görev devri ve hata olarak filtreler. Sağlayıcı kullanım bilgisi döndürdüğünde token sayısını gösterir.
@@ -56,7 +56,15 @@ NEMERE_CODEX_PATH="/tam/yol/codex" ./build/Nemere.app/Contents/MacOS/Nemere
 | **Claude Code** | [Claude Code CLI](https://code.claude.com/docs/en/cli-reference) kurulumunu `claude --version` ile doğrula. Gerekirse `claude auth login` ile giriş yap. Nemere’de **Claude Code** modunu ve proje klasörünü seçip başlat. Özel CLI yolu için `NEMERE_CLAUDE_PATH` kullanılabilir. |
 | **Demo** | **Demo → Ajanları başlat** yoluyla yerel akışı çalıştır. **Test ajanı hatası** seçeneği, koordinatörün kalan iki raporla nasıl ilerlediğini gösterir. |
 
-Codex oturumları `codex exec --json` ile salt okunur sandbox’ta çalışır. Claude Code uzmanları `Read`, `Glob` ve `Grep` araçlarını kullanır. Claude Code koordinatörü araçsız çalışır. Canlı modlarda seçtiğin proje içeriği, inceleme için sağlayıcıya gönderilebilir. Ajan raporları ve olay kayıtları arayüzde görünür, JSON çıktısı sen dışa aktardığında kaydedilir.
+Codex oturumları `codex app-server` üzerinden salt okunur sandbox’ta açılır ve sağlayıcının onay istekleri uygulamada gösterilir. Claude Code uzmanları varsayılan olarak `Read`, `Glob` ve `Grep` araçlarını kullanır. Ajan ekibinde dosya düzenleme onaylarını açarsan Claude Code, düzenleme isteğini panelde onayına sunabilir. Claude Code koordinatörü araçsız çalışır. Canlı modlarda seçtiğin proje içeriği, inceleme için sağlayıcıya gönderilebilir. Ajan raporları ve olay kayıtları arayüzde görünür, JSON çıktısı sen dışa aktardığında kaydedilir.
+
+## Ajan ekibi ve oturum paneli
+
+- **Ajan ekibi** düğmesinden hazır rolleri açıp kapat. **Yeni ajan** alanında ad ve görev talimatı yazarak özel bir uzman ekleyebilirsin. Ajanlar yerel olarak saklanır. Koordinatör çalıştırmanın parçasıdır.
+- **Dosyadan içe aktar** ile Codex `.toml` veya Claude Code `.md` ajan dosyası seç. **Codex ajanlarını bul** ve **Claude ajanlarını bul** düğmeleri seçilen projedeki ve kullanıcı dizinindeki sağlayıcı ajan klasörlerine bakar. İçe aktarma ad ve görev talimatını alır. Sağlayıcının model, araç ve izin ayarları Nemere’ye taşınmaz.
+- **Oturum sohbeti** seçilen ajanın mevcut oturumunu kullanır. Codex’te mesaj aktif tura iletilir; tur tamamlandıysa aynı oturumda sıradaki tur açılır. Claude Code’da aktif tura yazılan mesaj, o tur tamamlanınca aynı oturumda işlenir. Bu panel Nemere’nin açtığı oturumları gösterir.
+- **Kullanım** paneli sağlayıcının bildirdiği kullanım hakkını ve yenilenme saatini gösterir. Claude Code maliyeti sağlayıcının raporladığı tutardır. Codex maliyeti, girilen girdi, önbellek ve çıktı tarifesinden hesaplanan API tahminidir ve abonelik faturası olarak yorumlanmamalıdır.
+- **Onaylar** panelinde ilgili ajan ve işlemin ayrıntıları görünür. **Bir kez onayla** veya **Reddet** ile sağlayıcıya yanıt verilir. Gösterilen istek türleri kullanılan CLI sürümüne ve çalışma izinlerine bağlıdır.
 
 ## Teknolojiler ve mimari
 
@@ -66,7 +74,7 @@ Codex oturumları `codex exec --json` ile salt okunur sandbox’ta çalışır. 
 | **SwiftUI Canvas** | Yörüngeler, ajan düğümleri, araç sinyalleri, buz dokusu ve etkileşimli harita. |
 | **Swift Concurrency** | Uzmanların paralel çalışması, koordinatörün sıraya alınması ve iptal yönetimi. |
 | **Foundation ve AppKit** | CLI alt süreçleri, pipe üzerinden JSONL, klasör seçimi ve JSON dışa aktarma. |
-| **Codex CLI ve Claude Code CLI** | Sağlayıcıların ayrı süreçlerde başlatılması ve canlı ajan olaylarının alınması. |
+| **Codex CLI ve Claude Code CLI** | Sağlayıcıların Codex App Server JSON-RPC ve Claude Code stream-JSON üzerinden sohbet, olaylar ve onaylar. |
 | **Bash ve macOS araçları** | `swiftc`, `sips` ve `codesign` ile uygulamanın derlenmesi, simgesi ve yerel imzası. |
 
 Akış şu şekilde ilerler.

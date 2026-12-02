@@ -102,11 +102,14 @@ struct OrbitMap: View {
         let map = OrbitGeometry(size: size, rotation: camera.rotation + camera.drag, zoom: camera.zoom)
         let elapsed = max(0, now.timeIntervalSince(began ?? now))
         let positions = Dictionary(uniqueKeysWithValues: sessions.enumerated().map { index, session in
-            let radius = session.agent == .coordinator ? 0.24 : 0.50 + Double(index) * 0.13
+            let radius = session.agent == .coordinator ? 0.24 : 0.50 + Double(index % 4) * 0.13
             let end = session.ended.flatMap { date in began.map { date.timeIntervalSince($0) } } ?? elapsed
             let spin = session.state == .queued || reduceMotion ? 0 : max(0, end) * (index.isMultiple(of: 2) ? 0.22 : -0.25)
-            let phase = [-2.55, -0.30, 1.52, -1.43][index] + spin
-            return (session.agent, map.point(radius: radius, phase: phase, altitude: index == 3 ? 0.09 : 0.05))
+            let phase: Double
+            if session.agent == .coordinator { phase = -1.43 + spin }
+            else if index < 3 { phase = [-2.55, -0.30, 1.52][index] + spin }
+            else { phase = Double(index) * 2.4 + spin }
+            return (session.agent, map.point(radius: radius, phase: phase, altitude: session.agent == .coordinator ? 0.09 : 0.05))
         })
         let stations = Dictionary(uniqueKeysWithValues: Station.allCases.enumerated().map { index, station in
             let phase = [-2.70, -0.52, 0.43, 2.55][index]
@@ -198,7 +201,7 @@ struct OrbitMap: View {
                 }
             } else if event.kind == .handoff {
                 let target = positions[.coordinator] ?? center
-                for agent in Agent.specialists {
+                for agent in sessions.map(\.agent) where agent != .coordinator {
                     if let source = positions[agent], sessions.contains(where: { $0.agent == agent && $0.state == .done }) {
                         drawPulse(context, source: source, target: target, color: Palette.bronze, age: age)
                     }
@@ -278,6 +281,7 @@ extension Agent {
         case .tests: "TEST"
         case .docs: "BELGE"
         case .coordinator: "KARAR"
+        case .custom(let profile): String(profile.name.prefix(10)).uppercased()
         }
     }
 }

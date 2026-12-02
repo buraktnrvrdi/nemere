@@ -40,6 +40,7 @@ private final class WorkspaceSettings: ObservableObject {
     @Published var selected: Agent = .coordinator
     @Published var message: String?
     @Published var filter = StreamFilter.all
+    @Published var sheet: WorkspacePanel?
 
     init(demoFailure: Bool = false) { self.demoFailure = demoFailure }
 }
@@ -62,6 +63,7 @@ private enum StreamFilter: String, CaseIterable, Identifiable {
 struct Workspace: View {
     @StateObject private var workflow: Workflow
     @StateObject private var settings: WorkspaceSettings
+    @StateObject private var team = TeamPreferences()
     private let visualClock: Date?
 
     init(workflow: Workflow? = nil, visualClock: Date? = nil) {
@@ -80,6 +82,7 @@ struct Workspace: View {
     }
 
     private var runBlocker: String? {
+        guard !team.specialists.isEmpty else { return "Ajan ekibinden en az bir uzman seç." }
         guard settings.mode != .demo else { return nil }
         if !cliAvailable {
             return settings.mode == .codex
@@ -116,6 +119,9 @@ struct Workspace: View {
         .background(Palette.background)
         .foregroundStyle(Palette.text)
         .preferredColorScheme(.dark)
+        .sheet(item: $settings.sheet) { panel in
+            WorkspacePanels(panel: panel, agent: settings.selected, project: settings.folder, workflow: workflow, team: team)
+        }
         .alert("Nemere", isPresented: Binding(get: { settings.message != nil }, set: { if !$0 { settings.message = nil } })) {
             Button("Tamam", role: .cancel) { settings.message = nil }
         } message: { Text(settings.message ?? "") }
@@ -128,6 +134,12 @@ struct Workspace: View {
                 .font(.system(size: 19, weight: .semibold, design: .monospaced))
                 .tracking(3.2)
             Spacer()
+            Button { settings.sheet = .team } label: { Label("Ajan ekibi", systemImage: "person.2") }
+            Button { settings.sheet = .usage } label: { Label("Kullanım", systemImage: "chart.bar.xaxis") }
+            Button { settings.sheet = .approvals } label: {
+                Label(workflow.approvals.isEmpty ? "Onaylar" : "Onaylar · \(workflow.approvals.count)", systemImage: "checkmark.shield")
+                    .foregroundStyle(workflow.approvals.isEmpty ? Palette.text : Palette.amber)
+            }
             if settings.mode == .demo {
                 Button {
                     settings.demoFailure.toggle()
@@ -136,25 +148,26 @@ struct Workspace: View {
                         .font(.system(size: 11))
                         .foregroundStyle(settings.demoFailure ? Palette.rose : Palette.muted)
                 }
-                .buttonStyle(.plain).disabled(workflow.active)
+                .buttonStyle(.plain).disabled(workflow.busy)
                 .accessibilityAddTraits(settings.demoFailure ? .isSelected : [])
             } else {
                 Button(action: selectFolder) {
                     Label(settings.folder?.lastPathComponent ?? "Klasör seç", systemImage: "folder")
                         .lineLimit(1)
-                }.buttonStyle(.bordered).disabled(workflow.active)
+                }.buttonStyle(.bordered).disabled(workflow.busy)
             }
             Picker("Sağlayıcı", selection: $settings.mode) {
                 ForEach(RunMode.allCases) { mode in Text(mode.title).tag(mode) }
             }
-            .labelsHidden().frame(width: 135).disabled(workflow.active)
-            if workflow.active {
+            .labelsHidden().frame(width: 135).disabled(workflow.busy)
+            if workflow.busy {
                 action("Durdur", icon: "stop.fill", tint: Palette.rose) { workflow.cancel() }
             } else {
                 action("Ajanları başlat", icon: "play.fill", tint: Palette.ice) {
                     settings.selected = .coordinator
                     settings.filter = .all
-                    workflow.start(mode: settings.mode, folder: settings.folder, demoFailure: settings.demoFailure)
+                    workflow.start(mode: settings.mode, folder: settings.folder, demoFailure: settings.demoFailure,
+                                   specialists: team.specialists, allowEdits: team.allowEdits)
                 }
                 .disabled(runBlocker != nil)
                 .help(runBlocker ?? "Dört ajanlı incelemeyi başlat")
@@ -163,7 +176,7 @@ struct Workspace: View {
                 Image(systemName: "square.and.arrow.up").frame(width: 24, height: 24)
             }
             .buttonStyle(.bordered)
-            .disabled(workflow.began == nil || workflow.active)
+            .disabled(workflow.began == nil || workflow.busy)
             .help("Çalıştırmayı JSON olarak dışa aktar")
             .accessibilityLabel("Çalıştırmayı dışa aktar")
         }
@@ -194,7 +207,7 @@ struct Workspace: View {
         let elapsed = workflow.began.map { (workflow.ended ?? date).timeIntervalSince($0) }
         return HStack(spacing: 0) {
             counter("Aktif ajan", "\(active)", Palette.ice)
-            counter("Tamamlanan", "\(finished) / 4", Palette.sky)
+            counter("Tamamlanan", "\(finished) / \(workflow.sessions.count)", Palette.sky)
             counter("Araç çağrısı", "\(tools)", Palette.bronze)
             counter("Token", usage.isEmpty ? "—" : usage.reduce(0, { $0 + $1.total }).formatted(), Palette.sky)
             counter("Süre", elapsed.map(Self.duration) ?? "—", Palette.text)
@@ -215,6 +228,18 @@ struct Workspace: View {
     private var sessionPanel: some View {
         VStack(alignment: .leading, spacing: 9) {
             PaneLabel(title: "Ajan oturumları", symbol: "square.stack", tint: Palette.sky).padding(.bottom, 5)
+            if visualClock == nil {
+                ScrollView { sessionList }
+            } else { sessionList }
+            Spacer(minLength: 0)
+        }
+        .padding(11)
+        .frame(maxHeight: .infinity, alignment: .topLeading)
+        .panel()
+    }
+
+    private var sessionList: some View {
+        VStack(spacing: 8) {
             ForEach(workflow.sessions) { session in
                 Button { settings.selected = session.agent } label: {
                     sessionCard(session)
@@ -222,11 +247,7 @@ struct Workspace: View {
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(settings.selected == session.agent ? .isSelected : [])
             }
-            Spacer(minLength: 0)
         }
-        .padding(11)
-        .frame(maxHeight: .infinity, alignment: .topLeading)
-        .panel()
     }
 
     private func sessionCard(_ session: Session) -> some View {
@@ -258,6 +279,11 @@ struct Workspace: View {
                 PaneLabel(title: "Oturum ayrıntısı", symbol: "rectangle.and.text.magnifyingglass", tint: Palette.bronze)
                 Text(selected?.agent.title ?? "").font(.system(size: 15, weight: .semibold))
                 Text(selected?.agent.task ?? "").font(.system(size: 11)).foregroundStyle(Palette.muted)
+                Button {
+                    team.draft = ""
+                    settings.sheet = .chat
+                } label: { Label("Oturum sohbeti", systemImage: "bubble.left.and.bubble.right") }
+                .font(.system(size: 11))
             }
             .frame(maxWidth: .infinity, alignment: .leading).padding(12)
             Rectangle().fill(Palette.outline).frame(height: 1)
