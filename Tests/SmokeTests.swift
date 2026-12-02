@@ -106,6 +106,20 @@ struct SmokeTests {
         try require(CodexRunner.arguments().contains("read-only"), "Codex salt okunur sandbox kullanmalı.")
         print("Geçti · Codex alt süreci, araç hatası ve token sayısı")
 
+        let bundled = workspace.appendingPathComponent("ChatGPT.app/Contents/Resources/codex-cli/bin/codex")
+        try FileManager.default.createDirectory(at: bundled.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: stub, to: bundled)
+        let standalonePath = CodexRunner.binary(environment: [:], applicationDirectories: [])?.path
+        try require(
+            CodexRunner.binary(environment: [:], applicationDirectories: [workspace])?.path == (standalonePath ?? bundled.path),
+            "Bağımsız Codex bulunmadığında masaüstü uygulamasındaki CLI kullanılmalı."
+        )
+        try require(
+            CodexRunner.binary(environment: ["NEMERE_CODEX_PATH": stub.path], applicationDirectories: [workspace])?.path == stub.path,
+            "Elle belirtilen Codex yolu paketlenmiş CLI’dan önce gelmeli."
+        )
+        print("Geçti · masaüstü uygulaması içindeki Codex CLI keşfi ve yol önceliği")
+
         let hanging = "#!/bin/sh\nexec /bin/sleep 30\n"
         try hanging.write(to: stub, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: stub.path)

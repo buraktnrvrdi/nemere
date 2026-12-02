@@ -79,9 +79,26 @@ struct Workspace: View {
         }
     }
 
+    private var runBlocker: String? {
+        guard settings.mode != .demo else { return nil }
+        if !cliAvailable {
+            return settings.mode == .codex
+                ? "Codex CLI bulunamadı. Codex CLI’ı kur veya NEMERE_CODEX_PATH ile konumunu belirt."
+                : "Claude Code CLI bulunamadı. Claude Code’u kur veya NEMERE_CLAUDE_PATH ile konumunu belirt."
+        }
+        return settings.folder == nil ? "Ajanları başlatmak için bir proje klasörü seç." : nil
+    }
+
     var body: some View {
         VStack(spacing: 9) {
             header
+            if let blocker = runBlocker {
+                Label(blocker, systemImage: "info.circle")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Palette.muted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 10)
+            }
             TimelineView(.periodic(from: .now, by: 0.2)) { timeline in
                 counters(visualClock ?? timeline.date)
             }
@@ -139,8 +156,8 @@ struct Workspace: View {
                     settings.filter = .all
                     workflow.start(mode: settings.mode, folder: settings.folder, demoFailure: settings.demoFailure)
                 }
-                .disabled(settings.mode != .demo && (!cliAvailable || settings.folder == nil))
-                .help(cliAvailable ? "Dört ajanlı incelemeyi başlat" : "Seçilen sağlayıcının CLI aracı bulunamadı")
+                .disabled(runBlocker != nil)
+                .help(runBlocker ?? "Dört ajanlı incelemeyi başlat")
             }
             Button(action: exportRun) {
                 Image(systemName: "square.and.arrow.up").frame(width: 24, height: 24)
@@ -368,6 +385,7 @@ struct Workspace: View {
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false
+        panel.directoryURL = settings.folder
         if panel.runModal() == .OK { settings.folder = panel.url }
     }
 

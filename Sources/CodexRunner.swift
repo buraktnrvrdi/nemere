@@ -52,8 +52,18 @@ struct CodexEvent: ProviderEvent {
 }
 
 enum CodexRunner {
-    static func binary() -> URL? {
-        ClaudeRunner.locateCLI("codex", override: "NEMERE_CODEX_PATH", environment: ProcessInfo.processInfo.environment)
+    static func binary(
+        environment: [String: String] = ProcessInfo.processInfo.environment,
+        applicationDirectories: [URL] = FileManager.default.urls(for: .applicationDirectory, in: [.localDomainMask, .userDomainMask])
+    ) -> URL? {
+        // Finder-launched apps inherit a different PATH from interactive shells.
+        let bundled = applicationDirectories.flatMap { directory in
+            ["ChatGPT.app", "Codex.app"].map { app in
+                directory.appendingPathComponent(app)
+                    .appendingPathComponent("Contents/Resources/codex-cli/bin/codex").path
+            }
+        }
+        return ClaudeRunner.locateCLI("codex", override: "NEMERE_CODEX_PATH", environment: environment, fallback: bundled)
     }
 
     static func arguments() -> [String] {

@@ -65,13 +65,15 @@ enum ClaudeRunner {
         locateCLI("claude", override: "NEMERE_CLAUDE_PATH", environment: environment)
     }
 
-    static func locateCLI(_ name: String, override: String, environment: [String: String]) -> URL? {
+    static func locateCLI(
+        _ name: String, override: String, environment: [String: String], fallback: [String] = []
+    ) -> URL? {
         let previousName = override.replacingOccurrences(of: "NEMERE_", with: "RELAYBOARD_")
         let configured = [environment[override], environment[previousName]].compactMap { $0 }
         let home = FileManager.default.homeDirectoryForCurrentUser
         let common = [home.appendingPathComponent(".local/bin/" + name).path, "/opt/homebrew/bin/" + name, "/usr/local/bin/" + name]
         let path = (environment["PATH"] ?? "").split(separator: ":").map { String($0) + "/" + name }
-        return (configured + common + path).first(where: FileManager.default.isExecutableFile(atPath:))
+        return (configured + common + path + fallback).first(where: FileManager.default.isExecutableFile(atPath:))
             .map { URL(fileURLWithPath: $0) }
     }
 
