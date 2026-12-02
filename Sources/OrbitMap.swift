@@ -133,7 +133,7 @@ struct OrbitMap: View {
 
             VStack(spacing: 1) {
                 Image(systemName: "square.stack.3d.up.fill").font(.system(size: 18, weight: .medium))
-                Text("RELAY").font(.system(size: 8, weight: .bold, design: .monospaced)).tracking(2)
+                Text("NEMERE").font(.system(size: 8, weight: .bold, design: .monospaced)).tracking(2)
             }
             .frame(width: 58, height: 58)
             .foregroundStyle(Palette.sky)

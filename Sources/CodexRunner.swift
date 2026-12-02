@@ -53,7 +53,7 @@ struct CodexEvent: ProviderEvent {
 
 enum CodexRunner {
     static func binary() -> URL? {
-        ClaudeRunner.locateCLI("codex", override: "RELAYBOARD_CODEX_PATH", environment: ProcessInfo.processInfo.environment)
+        ClaudeRunner.locateCLI("codex", override: "NEMERE_CODEX_PATH", environment: ProcessInfo.processInfo.environment)
     }
 
     static func arguments() -> [String] {

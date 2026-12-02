@@ -26,9 +26,9 @@ enum Palette {
 }
 
 @main
-struct RelayboardApp: App {
+struct NemereApp: App {
     var body: some Scene {
-        WindowGroup("Relayboard") { Workspace() }
+        WindowGroup("Nemere") { Workspace() }
             .defaultSize(width: 1310, height: 820)
     }
 }
@@ -99,7 +99,7 @@ struct Workspace: View {
         .background(Palette.background)
         .foregroundStyle(Palette.text)
         .preferredColorScheme(.dark)
-        .alert("Relayboard", isPresented: Binding(get: { settings.message != nil }, set: { if !$0 { settings.message = nil } })) {
+        .alert("Nemere", isPresented: Binding(get: { settings.message != nil }, set: { if !$0 { settings.message = nil } })) {
             Button("Tamam", role: .cancel) { settings.message = nil }
         } message: { Text(settings.message ?? "") }
     }
@@ -112,7 +112,7 @@ struct Workspace: View {
                 .frame(width: 35, height: 35)
                 .background(Palette.mint.opacity(0.09), in: RoundedRectangle(cornerRadius: 7))
             VStack(alignment: .leading, spacing: 2) {
-                Text("Relayboard").font(.system(size: 21, weight: .semibold))
+                Text("Nemere").font(.system(size: 21, weight: .semibold))
                 Text(workflow.runFolder ?? settings.folder?.lastPathComponent ?? "Proje inceleme")
                     .font(.system(size: 11, design: .monospaced)).foregroundStyle(Palette.muted)
             }
@@ -372,7 +372,7 @@ struct Workspace: View {
 
     private func exportRun() {
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = "relayboard-run.json"
+        panel.nameFieldStringValue = "nemere-run.json"
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do { try workflow.export().write(to: url, options: .atomic) }
         catch { settings.message = error.localizedDescription }

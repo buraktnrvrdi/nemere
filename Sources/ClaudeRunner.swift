@@ -62,11 +62,12 @@ struct ClaudeEvent: ProviderEvent {
 
 enum ClaudeRunner {
     static func binary(environment: [String: String] = ProcessInfo.processInfo.environment) -> URL? {
-        locateCLI("claude", override: "RELAYBOARD_CLAUDE_PATH", environment: environment)
+        locateCLI("claude", override: "NEMERE_CLAUDE_PATH", environment: environment)
     }
 
     static func locateCLI(_ name: String, override: String, environment: [String: String]) -> URL? {
-        let configured = environment[override].map { [$0] } ?? []
+        let previousName = override.replacingOccurrences(of: "NEMERE_", with: "RELAYBOARD_")
+        let configured = [environment[override], environment[previousName]].compactMap { $0 }
         let home = FileManager.default.homeDirectoryForCurrentUser
         let common = [home.appendingPathComponent(".local/bin/" + name).path, "/opt/homebrew/bin/" + name, "/usr/local/bin/" + name]
         let path = (environment["PATH"] ?? "").split(separator: ":").map { String($0) + "/" + name }

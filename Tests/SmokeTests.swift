@@ -66,8 +66,8 @@ struct SmokeTests {
         """
         try script.write(to: stub, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: stub.path)
-        setenv("RELAYBOARD_CLAUDE_PATH", stub.path, 1)
-        defer { unsetenv("RELAYBOARD_CLAUDE_PATH") }
+        setenv("NEMERE_CLAUDE_PATH", stub.path, 1)
+        defer { unsetenv("NEMERE_CLAUDE_PATH") }
         var signals: [AgentSignal] = []
         let report = try await ClaudeRunner.run(agent: .code, folder: workspace, prompt: "fixture") { signals.append($0) }
         try require(report == "Fixture report", "Son JSONL satırı satır sonu olmadan da okunmalı.")
@@ -88,8 +88,8 @@ struct SmokeTests {
         """
         try codexFixture.write(to: stub, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: stub.path)
-        setenv("RELAYBOARD_CODEX_PATH", stub.path, 1)
-        defer { unsetenv("RELAYBOARD_CODEX_PATH") }
+        setenv("NEMERE_CODEX_PATH", stub.path, 1)
+        defer { unsetenv("NEMERE_CODEX_PATH") }
         var codexSignals: [AgentSignal] = []
         let codexReport = try await CodexRunner.run(agent: .code, folder: workspace, prompt: "fixture") {
             codexSignals.append($0)
