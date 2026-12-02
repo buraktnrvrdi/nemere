@@ -131,17 +131,9 @@ struct OrbitMap: View {
                 .onEnded { _ in camera.rotation += camera.drag; camera.drag = 0 })
             .accessibilityHidden(true)
 
-            VStack(spacing: 1) {
-                NemereMark(size: 38)
-                Text("NEMERE").font(.system(size: 7, weight: .semibold, design: .monospaced)).tracking(1.3)
-            }
-            .frame(width: 58, height: 58)
-            .foregroundStyle(Palette.sky)
-            .background(Palette.space, in: FacetedFrame())
-            .overlay { FacetedFrame().stroke(Palette.bronze.opacity(0.65), lineWidth: 1) }
-            .shadow(color: Palette.ice.opacity(0.4), radius: 20)
-            .position(map.center)
-            .allowsHitTesting(false)
+            NemereMark(size: 53)
+                .position(map.center)
+                .allowsHitTesting(false)
 
             ForEach(Station.allCases, id: \.self) { station in
                 if let location = stations[station] {

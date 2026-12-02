@@ -107,13 +107,9 @@ struct Workspace: View {
     private var header: some View {
         HStack(spacing: 12) {
             NemereMark(size: 40)
-            VStack(alignment: .leading, spacing: 3) {
-                Text("NEMERE")
-                    .font(.system(size: 19, weight: .semibold, design: .monospaced))
-                    .tracking(3.2)
-                Text(workflow.runFolder ?? settings.folder?.lastPathComponent ?? "Proje inceleme")
-                    .font(.system(size: 11, design: .monospaced)).foregroundStyle(Palette.muted)
-            }
+            Text("NEMERE")
+                .font(.system(size: 19, weight: .semibold, design: .monospaced))
+                .tracking(3.2)
             Spacer()
             if settings.mode == .demo {
                 Button {
@@ -154,10 +150,13 @@ struct Workspace: View {
             .help("Çalıştırmayı JSON olarak dışa aktar")
             .accessibilityLabel("Çalıştırmayı dışa aktar")
         }
-        .padding(.bottom, 8)
-        .overlay(alignment: .bottom) {
-            LinearGradient(colors: [Palette.bronze.opacity(0.75), Palette.outline, Palette.outline.opacity(0.1)], startPoint: .leading, endPoint: .trailing)
-                .frame(height: 1)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .background { FrostedHeader().allowsHitTesting(false).accessibilityHidden(true) }
+        .clipShape(FacetedFrame())
+        .overlay {
+            FacetedFrame().stroke(Palette.outline.opacity(0.85), lineWidth: 1)
+                .allowsHitTesting(false)
         }
     }
 
@@ -406,6 +405,56 @@ private struct CommandButton: ButtonStyle {
         configuration.label
             .foregroundStyle(Palette.space.opacity(enabled ? 1 : 0.65))
             .background(tint.opacity(enabled ? (configuration.isPressed ? 0.75 : 1) : 0.38), in: RoundedRectangle(cornerRadius: 6))
+    }
+}
+
+private struct FrostedHeader: View {
+    var body: some View {
+        Canvas { context, size in
+            let bounds = Path(CGRect(origin: .zero, size: size))
+            let midnight = Color(red: 0.044, green: 0.071, blue: 0.119)
+            let navy = Color(red: 0.073, green: 0.105, blue: 0.163)
+            let frost = Color(red: 0.53, green: 0.63, blue: 0.75)
+            context.fill(bounds, with: .linearGradient(
+                Gradient(colors: [navy, midnight, Palette.space]),
+                startPoint: CGPoint(x: 0, y: 0),
+                endPoint: CGPoint(x: size.width, y: size.height)
+            ))
+
+            // A fixed set of facets keeps the texture still and the controls readable.
+            func point(_ x: Double, _ y: Double) -> CGPoint {
+                CGPoint(x: size.width * x, y: size.height * y)
+            }
+            func facet(_ corners: [CGPoint], opacity: Double) {
+                let path = Path { path in
+                    path.addLines(corners)
+                    path.closeSubpath()
+                }
+                context.fill(path, with: .color(frost.opacity(opacity)))
+            }
+            facet([point(0, 0), point(0.17, 0), point(0.24, 0.49), point(0.05, 0.76)], opacity: 0.11)
+            facet([point(0, 0), point(0.05, 0.76), point(0.11, 1), point(0, 1)], opacity: 0.065)
+            facet([point(0.17, 0), point(0.36, 0), point(0.24, 0.49)], opacity: 0.061)
+            facet([point(0.05, 0.76), point(0.24, 0.49), point(0.31, 1), point(0.11, 1)], opacity: 0.046)
+            facet([point(0.24, 0.49), point(0.36, 0), point(0.49, 1), point(0.31, 1)], opacity: 0.033)
+            facet([point(0.36, 0), point(0.52, 0.18), point(0.49, 1)], opacity: 0.031)
+
+            let seams = Path { path in
+                path.addLines([point(0.02, 0), point(0.05, 0.76), point(0.11, 1)])
+                path.move(to: point(0.05, 0.76))
+                path.addLine(to: point(0.24, 0.49))
+                path.addLine(to: point(0.36, 0))
+                path.addLine(to: point(0.52, 0.18))
+                path.move(to: point(0.17, 0))
+                path.addLine(to: point(0.24, 0.49))
+                path.addLine(to: point(0.31, 1))
+            }
+            context.stroke(seams, with: .linearGradient(
+                Gradient(colors: [frost.opacity(0.27), frost.opacity(0.025)]),
+                startPoint: .zero,
+                endPoint: point(0.54, 0.8)
+            ), lineWidth: 0.75)
+        }
     }
 }
 
