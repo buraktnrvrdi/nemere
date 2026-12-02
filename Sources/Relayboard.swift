@@ -1,0 +1,416 @@
+import AppKit
+import SwiftUI
+
+enum Palette {
+    static let background = Color(red: 0.035, green: 0.055, blue: 0.087)
+    static let panel = Color(red: 0.061, green: 0.081, blue: 0.122)
+    static let space = Color(red: 0.024, green: 0.040, blue: 0.073)
+    static let outline = Color(red: 0.16, green: 0.21, blue: 0.29)
+    static let text = Color(red: 0.89, green: 0.93, blue: 0.98)
+    static let muted = Color(red: 0.57, green: 0.64, blue: 0.75)
+    static let mint = Color(red: 0.40, green: 0.98, blue: 0.76)
+    static let iris = Color(red: 0.72, green: 0.61, blue: 1)
+    static let sky = Color(red: 0.44, green: 0.72, blue: 1)
+    static let amber = Color(red: 0.99, green: 0.75, blue: 0.45)
+    static let rose = Color(red: 1, green: 0.49, blue: 0.62)
+
+    static func state(_ state: SessionState) -> Color {
+        switch state {
+        case .done: sky
+        case .running: mint
+        case .failed: rose
+        case .stopped: amber
+        case .queued: muted
+        }
+    }
+}
+
+@main
+struct RelayboardApp: App {
+    var body: some Scene {
+        WindowGroup("Relayboard") { Workspace() }
+            .defaultSize(width: 1310, height: 820)
+    }
+}
+
+private final class WorkspaceSettings: ObservableObject {
+    @Published var mode: RunMode = .demo
+    @Published var folder: URL?
+    @Published var demoFailure = false
+    @Published var selected: Agent = .coordinator
+    @Published var message: String?
+    @Published var filter = StreamFilter.all
+
+    init(demoFailure: Bool = false) { self.demoFailure = demoFailure }
+}
+
+private enum StreamFilter: String, CaseIterable, Identifiable {
+    case all = "Tümü", tools = "Araçlar", handoffs = "Devirler", errors = "Hatalar"
+    var id: Self { self }
+
+    func includes(_ event: Activity) -> Bool {
+        switch self {
+        case .all: true
+        case .tools: event.kind == .tool || event.kind == .toolResult
+        case .handoffs: event.kind == .handoff
+        case .errors: event.kind == .failure || (event.kind == .toolResult && event.title == "Araç hatası")
+        }
+    }
+}
+
+@MainActor
+struct Workspace: View {
+    @StateObject private var workflow: Workflow
+    @StateObject private var settings: WorkspaceSettings
+    private let visualClock: Date?
+
+    init(workflow: Workflow? = nil, visualClock: Date? = nil) {
+        _workflow = StateObject(wrappedValue: workflow ?? Workflow())
+        self.visualClock = visualClock
+        _settings = StateObject(wrappedValue: WorkspaceSettings(demoFailure: visualClock != nil))
+    }
+
+    private var selected: Session? { workflow.sessions.first { $0.agent == settings.selected } }
+    private var cliAvailable: Bool {
+        switch settings.mode {
+        case .demo: true
+        case .live: ClaudeRunner.binary() != nil
+        case .codex: CodexRunner.binary() != nil
+        }
+    }
+
+    var body: some View {
+        VStack(spacing: 9) {
+            header
+            TimelineView(.periodic(from: .now, by: 0.2)) { timeline in
+                counters(visualClock ?? timeline.date)
+            }
+            HStack(spacing: 9) {
+                sessionPanel.frame(width: 206)
+                OrbitMap(sessions: workflow.sessions, activity: workflow.activity, began: workflow.began,
+                         nowOverride: visualClock, selected: $settings.selected)
+                inspector.frame(width: 258)
+            }
+            .frame(minHeight: 330, maxHeight: .infinity)
+            streamPanel.frame(height: 182)
+        }
+        .padding(14)
+        .frame(minWidth: 1040, minHeight: 690)
+        .background(Palette.background)
+        .foregroundStyle(Palette.text)
+        .preferredColorScheme(.dark)
+        .alert("Relayboard", isPresented: Binding(get: { settings.message != nil }, set: { if !$0 { settings.message = nil } })) {
+            Button("Tamam", role: .cancel) { settings.message = nil }
+        } message: { Text(settings.message ?? "") }
+    }
+
+    private var header: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "point.3.filled.connected.trianglepath.dotted")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(Palette.mint)
+                .frame(width: 35, height: 35)
+                .background(Palette.mint.opacity(0.09), in: RoundedRectangle(cornerRadius: 7))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Relayboard").font(.system(size: 21, weight: .semibold))
+                Text(workflow.runFolder ?? settings.folder?.lastPathComponent ?? "Proje inceleme")
+                    .font(.system(size: 11, design: .monospaced)).foregroundStyle(Palette.muted)
+            }
+            Spacer()
+            if settings.mode == .demo {
+                Button {
+                    settings.demoFailure.toggle()
+                } label: {
+                    Label("Test ajanı hatası", systemImage: settings.demoFailure ? "checkmark.square.fill" : "square")
+                        .font(.system(size: 11))
+                        .foregroundStyle(settings.demoFailure ? Palette.rose : Palette.muted)
+                }
+                .buttonStyle(.plain).disabled(workflow.active)
+                .accessibilityAddTraits(settings.demoFailure ? .isSelected : [])
+            } else {
+                Button(action: selectFolder) {
+                    Label(settings.folder?.lastPathComponent ?? "Klasör seç", systemImage: "folder")
+                        .lineLimit(1)
+                }.buttonStyle(.bordered).disabled(workflow.active)
+            }
+            Picker("Sağlayıcı", selection: $settings.mode) {
+                ForEach(RunMode.allCases) { mode in Text(mode.title).tag(mode) }
+            }
+            .labelsHidden().frame(width: 135).disabled(workflow.active)
+            if workflow.active {
+                action("Durdur", icon: "stop.fill", tint: Palette.rose) { workflow.cancel() }
+            } else {
+                action("Ajanları başlat", icon: "play.fill", tint: Palette.mint) {
+                    settings.selected = .coordinator
+                    settings.filter = .all
+                    workflow.start(mode: settings.mode, folder: settings.folder, demoFailure: settings.demoFailure)
+                }
+                .disabled(settings.mode != .demo && (!cliAvailable || settings.folder == nil))
+                .help(cliAvailable ? "Dört ajanlı incelemeyi başlat" : "Seçilen sağlayıcının CLI aracı bulunamadı")
+            }
+            Button(action: exportRun) {
+                Image(systemName: "square.and.arrow.up").frame(width: 24, height: 24)
+            }
+            .buttonStyle(.bordered)
+            .disabled(workflow.began == nil || workflow.active)
+            .help("Çalıştırmayı JSON olarak dışa aktar")
+            .accessibilityLabel("Çalıştırmayı dışa aktar")
+        }
+        .padding(.bottom, 3)
+    }
+
+    private func action(_ title: String, icon: String, tint: Color, onClick: @escaping () -> Void) -> some View {
+        Button(action: onClick) {
+            Label(title, systemImage: icon)
+                .font(.system(size: 12, weight: .semibold))
+                .padding(.horizontal, 11).padding(.vertical, 8)
+        }
+        .buttonStyle(CommandButton(tint: tint))
+    }
+
+    private func counters(_ date: Date) -> some View {
+        let finished = workflow.sessions.filter { $0.state == .done }.count
+        let active = workflow.sessions.filter { $0.state == .running }.count
+        let tools = workflow.sessions.reduce(0) { $0 + $1.tools }
+        let usage = workflow.sessions.compactMap(\.usage)
+        let elapsed = workflow.began.map { (workflow.ended ?? date).timeIntervalSince($0) }
+        return HStack(spacing: 0) {
+            counter("Aktif ajan", "\(active)", Palette.mint)
+            counter("Tamamlanan", "\(finished) / 4", Palette.sky)
+            counter("Araç çağrısı", "\(tools)", Palette.iris)
+            counter("Token", usage.isEmpty ? "—" : usage.reduce(0, { $0 + $1.total }).formatted(), Palette.sky)
+            counter("Süre", elapsed.map(Self.duration) ?? "—", Palette.text)
+        }
+        .padding(.vertical, 9)
+        .panel()
+    }
+
+    private func counter(_ label: String, _ value: String, _ color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label).font(.system(size: 10, weight: .medium, design: .monospaced)).foregroundStyle(Palette.muted)
+            Text(value).font(.system(size: 19, weight: .semibold, design: .monospaced)).foregroundStyle(color)
+        }
+        .padding(.horizontal, 13)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var sessionPanel: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            PaneLabel(title: "Ajan oturumları", symbol: "square.stack", tint: Palette.sky).padding(.bottom, 5)
+            ForEach(workflow.sessions) { session in
+                Button { settings.selected = session.agent } label: {
+                    sessionCard(session)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(settings.selected == session.agent ? .isSelected : [])
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(11)
+        .frame(maxHeight: .infinity, alignment: .topLeading)
+        .panel()
+    }
+
+    private func sessionCard(_ session: Session) -> some View {
+        let tint = Palette.state(session.state)
+        let selected = settings.selected == session.agent
+        return VStack(alignment: .leading, spacing: 7) {
+            HStack(spacing: 6) {
+                Image(systemName: session.agent.symbol).font(.system(size: 11, weight: .semibold)).foregroundStyle(tint)
+                Text(session.agent.title).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                Spacer(minLength: 0)
+                Circle().fill(tint).frame(width: 6, height: 6)
+            }
+            HStack {
+                Text(session.state.title).foregroundStyle(tint)
+                Spacer(minLength: 0)
+                Text("\(session.tools) araç").foregroundStyle(Palette.muted)
+            }
+            .font(.system(size: 10, weight: .medium, design: .monospaced))
+        }
+        .padding(9)
+        .background(selected ? tint.opacity(0.095) : Palette.space.opacity(0.7), in: RoundedRectangle(cornerRadius: 6))
+        .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(selected ? tint.opacity(0.68) : Palette.outline, lineWidth: 1) }
+        .contentShape(Rectangle())
+    }
+
+    private var inspector: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 8) {
+                PaneLabel(title: "Oturum ayrıntısı", symbol: "rectangle.and.text.magnifyingglass", tint: Palette.iris)
+                Text(selected?.agent.title ?? "").font(.system(size: 15, weight: .semibold))
+                Text(selected?.agent.task ?? "").font(.system(size: 11)).foregroundStyle(Palette.muted)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading).padding(12)
+            Rectangle().fill(Palette.outline).frame(height: 1)
+            Group {
+                if visualClock == nil { ScrollView { reportContent } }
+                else { reportContent }
+            }
+            .frame(maxHeight: .infinity, alignment: .top)
+            Rectangle().fill(Palette.outline).frame(height: 1)
+            filePanel
+        }.panel()
+    }
+
+    private var reportContent: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            let report = selected?.report ?? ""
+            Text(report.isEmpty ? "Rapor hazır olduğunda burada görünecek." : report)
+                .foregroundStyle(report.isEmpty ? Palette.muted : Palette.text)
+                .font(.system(size: 12)).textSelection(.enabled)
+            if let id = selected?.providerSession {
+                Text(id).font(.system(size: 9, design: .monospaced)).foregroundStyle(Palette.muted)
+                    .textSelection(.enabled)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+    }
+
+    private var filePanel: some View {
+        let reads = workflow.activity.filter { $0.kind == .tool && !$0.detail.isEmpty && Station.classify($0.title) == .files }
+        let grouped = Dictionary(grouping: reads, by: \.detail).map { (path: $0.key, count: $0.value.count) }
+        let files = grouped.sorted { left, right in
+            left.count == right.count ? left.path < right.path : left.count > right.count
+        }
+        let maxCount = files.first?.count ?? 1
+        return VStack(alignment: .leading, spacing: 7) {
+            PaneLabel(title: "Dosya etkinliği", symbol: "waveform.path", tint: Palette.mint)
+            if files.isEmpty {
+                Text("Dosya aracı çağrısı bekleniyor.").font(.system(size: 11)).foregroundStyle(Palette.muted)
+            } else {
+                ForEach(Array(files.prefix(3)), id: \.path) { file in
+                    HStack(spacing: 6) {
+                        Text((file.path as NSString).lastPathComponent)
+                            .lineLimit(1).foregroundStyle(Palette.text).help(file.path)
+                        Spacer(minLength: 4)
+                        Capsule().fill(Palette.mint.opacity(0.75))
+                            .frame(width: 45 * CGFloat(file.count) / CGFloat(maxCount), height: 3)
+                        Text("\(file.count)").foregroundStyle(Palette.muted)
+                    }
+                    .font(.system(size: 10, design: .monospaced))
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 68, alignment: .topLeading).padding(12)
+    }
+
+    private var streamPanel: some View {
+        let events = workflow.activity.filter(settings.filter.includes)
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                PaneLabel(title: "Olay akışı", symbol: "waveform", tint: Palette.iris)
+                Spacer()
+                HStack(spacing: 4) {
+                    ForEach(StreamFilter.allCases) { filter in
+                        let chosen = settings.filter == filter
+                        Button { settings.filter = filter } label: {
+                            Text(filter.rawValue)
+                                .font(.system(size: 10, weight: .medium, design: .monospaced))
+                                .padding(.horizontal, 8).padding(.vertical, 4)
+                                .foregroundStyle(chosen ? Palette.iris : Palette.muted)
+                                .background(chosen ? Palette.iris.opacity(0.13) : Color.clear, in: Capsule())
+                        }
+                        .buttonStyle(.plain).accessibilityAddTraits(chosen ? .isSelected : [])
+                    }
+                }
+                .accessibilityLabel("Olay filtresi")
+                Text("\(events.count) olay").font(.system(size: 10, design: .monospaced)).foregroundStyle(Palette.muted)
+            }
+            .padding(9)
+            Rectangle().fill(Palette.outline).frame(height: 1)
+            if visualClock == nil {
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 1) {
+                            if events.isEmpty {
+                                Text("Bu görünümde henüz olay yok.").font(.system(size: 11)).foregroundStyle(Palette.muted).padding(10)
+                            }
+                            ForEach(events) { event in
+                                eventRow(event).id(event.id)
+                            }
+                        }
+                    }
+                    .onChange(of: events.last?.id) { _, id in
+                        if let id { proxy.scrollTo(id, anchor: .bottom) }
+                    }
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(events.suffix(6))) { event in eventRow(event) }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .panel()
+    }
+
+    private func eventRow(_ event: Activity) -> some View {
+        let elapsed = event.date.timeIntervalSince(workflow.began ?? event.date)
+        let tint: Color = event.kind == .handoff ? Palette.iris : event.kind == .failure ? Palette.rose : Palette.mint
+        return HStack(spacing: 8) {
+            Text(Self.duration(elapsed)).foregroundStyle(Palette.muted).frame(width: 59, alignment: .leading)
+            Image(systemName: event.kind.symbol).foregroundStyle(tint).frame(width: 16)
+            Text(event.agent?.shortName ?? "SİSTEM").foregroundStyle(tint).frame(width: 62, alignment: .leading)
+            Text(event.title).foregroundStyle(Palette.text).lineLimit(1).layoutPriority(1)
+            Text(event.detail).foregroundStyle(Palette.muted).lineLimit(1).help(event.detail)
+            Spacer(minLength: 0)
+        }
+        .font(.system(size: 10, weight: .medium, design: .monospaced))
+        .padding(.horizontal, 11).padding(.vertical, 5)
+        .background(event.kind == .handoff ? Palette.iris.opacity(0.09) : Color.clear)
+    }
+
+    private func selectFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        if panel.runModal() == .OK { settings.folder = panel.url }
+    }
+
+    private func exportRun() {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "relayboard-run.json"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do { try workflow.export().write(to: url, options: .atomic) }
+        catch { settings.message = error.localizedDescription }
+    }
+
+    private static func duration(_ seconds: TimeInterval) -> String {
+        String(format: "%.1f sn", max(seconds, 0))
+    }
+}
+
+struct PaneLabel: View {
+    let title: String
+    let symbol: String
+    let tint: Color
+
+    var body: some View {
+        Label(title, systemImage: symbol)
+            .font(.system(size: 11, weight: .semibold, design: .monospaced))
+            .tracking(0.35)
+            .foregroundStyle(tint)
+    }
+}
+
+private struct CommandButton: ButtonStyle {
+    let tint: Color
+    @Environment(\.isEnabled) private var enabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(Palette.space.opacity(enabled ? 1 : 0.65))
+            .background(tint.opacity(enabled ? (configuration.isPressed ? 0.75 : 1) : 0.38), in: RoundedRectangle(cornerRadius: 6))
+    }
+}
+
+extension View {
+    func panel() -> some View {
+        background(Palette.panel, in: RoundedRectangle(cornerRadius: 8))
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Palette.outline, lineWidth: 1).allowsHitTesting(false) }
+    }
+}

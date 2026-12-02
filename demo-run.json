@@ -1,0 +1,157 @@
+{
+  "activity" : [
+    {
+      "date" : "2026-12-02T11:12:50.500Z",
+      "detail" : "Kod, test ve dokümantasyon oturumları paralel açılıyor.",
+      "kind" : "start",
+      "title" : "Üç uzman görevlendirildi"
+    },
+    {
+      "agent" : "code",
+      "date" : "2026-12-02T11:12:50.500Z",
+      "detail" : "Değişiklik riski ve davranış",
+      "kind" : "start",
+      "title" : "Kod inceleme başladı"
+    },
+    {
+      "agent" : "docs",
+      "date" : "2026-12-02T11:12:50.500Z",
+      "detail" : "Kurulum ve kullanım talimatları",
+      "kind" : "start",
+      "title" : "Dokümantasyon başladı"
+    },
+    {
+      "agent" : "tests",
+      "date" : "2026-12-02T11:12:50.500Z",
+      "detail" : "Test dosyaları ve kapsama boşlukları",
+      "kind" : "start",
+      "title" : "Test kapsamı başladı"
+    },
+    {
+      "agent" : "code",
+      "date" : "2026-12-02T11:12:50.987Z",
+      "detail" : "Sources\/Quantity.swift",
+      "kind" : "tool",
+      "title" : "Read"
+    },
+    {
+      "agent" : "tests",
+      "date" : "2026-12-02T11:12:51.272Z",
+      "detail" : "Tests\/QuantityTests.swift",
+      "kind" : "tool",
+      "title" : "Read"
+    },
+    {
+      "agent" : "code",
+      "date" : "2026-12-02T11:12:51.572Z",
+      "detail" : "Read",
+      "kind" : "toolResult",
+      "title" : "Araç tamamlandı"
+    },
+    {
+      "agent" : "code",
+      "date" : "2026-12-02T11:12:51.572Z",
+      "detail" : "Bulgu ve kanıtlar çalıştırmaya eklendi.",
+      "kind" : "success",
+      "title" : "Rapor hazır"
+    },
+    {
+      "agent" : "docs",
+      "date" : "2026-12-02T11:12:51.572Z",
+      "detail" : "README.md",
+      "kind" : "tool",
+      "title" : "Read"
+    },
+    {
+      "agent" : "tests",
+      "date" : "2026-12-02T11:12:51.839Z",
+      "detail" : "Read",
+      "kind" : "toolResult",
+      "title" : "Araç hatası"
+    },
+    {
+      "agent" : "tests",
+      "date" : "2026-12-02T11:12:51.839Z",
+      "detail" : "Simüle edilen test ajanı hatası.",
+      "kind" : "failure",
+      "title" : "Oturum tamamlanamadı"
+    },
+    {
+      "agent" : "docs",
+      "date" : "2026-12-02T11:12:52.139Z",
+      "detail" : "Read",
+      "kind" : "toolResult",
+      "title" : "Araç tamamlandı"
+    },
+    {
+      "agent" : "docs",
+      "date" : "2026-12-02T11:12:52.139Z",
+      "detail" : "Bulgu ve kanıtlar çalıştırmaya eklendi.",
+      "kind" : "success",
+      "title" : "Rapor hazır"
+    },
+    {
+      "agent" : "coordinator",
+      "date" : "2026-12-02T11:12:52.139Z",
+      "detail" : "2\/3 başarılı rapor ve tüm oturum durumları koordinatöre iletildi.",
+      "kind" : "handoff",
+      "title" : "Uzman raporları devredildi"
+    },
+    {
+      "agent" : "coordinator",
+      "date" : "2026-12-02T11:12:52.139Z",
+      "detail" : "Kanıtları birleştir ve kararı yaz",
+      "kind" : "start",
+      "title" : "Koordinatör başladı"
+    },
+    {
+      "agent" : "coordinator",
+      "date" : "2026-12-02T11:12:52.972Z",
+      "detail" : "Projenin inceleme özeti hazır.",
+      "kind" : "success",
+      "title" : "Rapor hazır"
+    }
+  ],
+  "end" : "2026-12-02T11:12:52.972Z",
+  "folder" : "Örnek proje",
+  "mode" : "demo",
+  "sessions" : [
+    {
+      "agent" : "code",
+      "began" : "2026-12-02T11:12:50.500Z",
+      "ended" : "2026-12-02T11:12:51.572Z",
+      "report" : "Gönderim ekranında Adet alanı tamsayıya çevriliyor. Hatalı değer sessizce 0 olarak işleniyor.\n\nKanıt: Sources\/Quantity.swift:4–7. Hatalı girişte doğrulama hatası gösterilmeli.",
+      "state" : "done",
+      "toolFailures" : 0,
+      "tools" : 1
+    },
+    {
+      "agent" : "tests",
+      "began" : "2026-12-02T11:12:50.500Z",
+      "ended" : "2026-12-02T11:12:51.839Z",
+      "report" : "Simüle edilen test ajanı hatası.",
+      "state" : "failed",
+      "toolFailures" : 1,
+      "tools" : 1
+    },
+    {
+      "agent" : "docs",
+      "began" : "2026-12-02T11:12:50.500Z",
+      "ended" : "2026-12-02T11:12:52.139Z",
+      "report" : "README.md:7, geçersiz girdide uyarı gösterileceğini söylüyor. Kaynak kod bu durumda 0 dönüyor.",
+      "state" : "done",
+      "toolFailures" : 0,
+      "tools" : 1
+    },
+    {
+      "agent" : "coordinator",
+      "began" : "2026-12-02T11:12:52.139Z",
+      "ended" : "2026-12-02T11:12:52.972Z",
+      "report" : "Karar: Adet doğrulaması yayın öncesi düzeltilmeli.\n\nKod ile README arasındaki fark: Sources\/Quantity.swift:4–7 hatalı girdide 0 döndürüyor. README.md:7 bir doğrulama uyarısı vaat ediyor.\n\nÖneri: Geçersiz girdiyi açık hata olarak modelle. Test ajanı başarısız oldu. Test kapsamını manuel doğrula.",
+      "state" : "done",
+      "toolFailures" : 0,
+      "tools" : 0
+    }
+  ],
+  "start" : "2026-12-02T11:12:50.500Z"
+}
