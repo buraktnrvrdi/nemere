@@ -26,8 +26,8 @@ enum Station: String, CaseIterable {
 
     var color: Color {
         switch self {
-        case .files: Palette.mint
-        case .search: Palette.iris
+        case .files: Palette.ice
+        case .search: Palette.bronze
         case .terminal: Palette.amber
         case .network: Palette.sky
         }
@@ -82,7 +82,7 @@ struct OrbitMap: View {
         .background(Palette.space)
         .overlay(alignment: .topLeading) {
             VStack(alignment: .leading, spacing: 4) {
-                PaneLabel(title: "Canlı harita", symbol: "scope", tint: Palette.mint)
+                PaneLabel(title: "Canlı harita", symbol: "scope", tint: Palette.ice)
                 Text("Sürükle · döndür  /  Düğüme tıkla · incele")
                     .font(.system(size: 10, design: .monospaced)).foregroundStyle(Palette.muted)
             }.padding(14).allowsHitTesting(false)
@@ -90,8 +90,8 @@ struct OrbitMap: View {
         .overlay(alignment: .bottomTrailing) { controls.padding(12) }
         .overlay(alignment: .bottomLeading) {
             HStack(spacing: 11) {
-                legend(Palette.mint, "Çalışıyor")
-                legend(Palette.iris, "Devir")
+                legend(Palette.ice, "Çalışıyor")
+                legend(Palette.bronze, "Devir")
                 legend(Palette.rose, "Hata")
             }.padding(13)
         }
@@ -117,8 +117,8 @@ struct OrbitMap: View {
             Canvas { context, extent in
                 drawBackground(context, size: extent, map: map, elapsed: reduceMotion ? 0 : elapsed)
                 for radius in [0.25, 0.5, 0.63, 0.76, 1.02] {
-                    context.stroke(map.orbit(radius), with: .color(Palette.iris.opacity(radius == 1.02 ? 0.30 : 0.21)),
-                                   style: StrokeStyle(lineWidth: 1, dash: radius == 1.02 ? [5, 6] : [1, 0]))
+                    context.stroke(map.orbit(radius), with: .color(Palette.sky.opacity(radius == 1.02 ? 0.29 : 0.20)),
+                                   style: StrokeStyle(lineWidth: 1, dash: radius == 1.02 ? [5, 6] : []))
                 }
                 for station in stations.values {
                     context.stroke(Path { path in path.move(to: map.center); path.addLine(to: station) },
@@ -132,14 +132,14 @@ struct OrbitMap: View {
             .accessibilityHidden(true)
 
             VStack(spacing: 1) {
-                Image(systemName: "square.stack.3d.up.fill").font(.system(size: 18, weight: .medium))
-                Text("NEMERE").font(.system(size: 8, weight: .bold, design: .monospaced)).tracking(2)
+                NemereMark(size: 38)
+                Text("NEMERE").font(.system(size: 7, weight: .semibold, design: .monospaced)).tracking(1.3)
             }
             .frame(width: 58, height: 58)
             .foregroundStyle(Palette.sky)
-            .background(Palette.space, in: Circle())
-            .overlay { Circle().strokeBorder(Palette.sky.opacity(0.6), lineWidth: 1) }
-            .shadow(color: Palette.sky.opacity(0.55), radius: 18)
+            .background(Palette.space, in: FacetedFrame())
+            .overlay { FacetedFrame().stroke(Palette.bronze.opacity(0.65), lineWidth: 1) }
+            .shadow(color: Palette.ice.opacity(0.4), radius: 20)
             .position(map.center)
             .allowsHitTesting(false)
 
@@ -167,7 +167,7 @@ struct OrbitMap: View {
     private func drawBackground(_ context: GraphicsContext, size: CGSize, map: OrbitGeometry, elapsed: Double) {
         let bounds = CGRect(origin: .zero, size: size)
         context.fill(Path(bounds), with: .radialGradient(
-            Gradient(colors: [Color(red: 0.081, green: 0.14, blue: 0.22), Palette.space]),
+            Gradient(colors: [Color(red: 0.047, green: 0.133, blue: 0.192), Palette.space]),
             center: map.center, startRadius: 5, endRadius: size.width * 0.72
         ))
         for index in 0..<125 {
@@ -178,6 +178,12 @@ struct OrbitMap: View {
             context.fill(Path(ellipseIn: CGRect(x: x, y: y, width: radius * 2, height: radius * 2)),
                          with: .color(Palette.sky.opacity(opacity)))
         }
+        var facets = Path()
+        for offset in stride(from: -size.height, through: size.width, by: 54) {
+            facets.move(to: CGPoint(x: offset, y: 0))
+            facets.addLine(to: CGPoint(x: offset + size.height * 0.55, y: size.height))
+        }
+        context.stroke(facets, with: .color(Palette.ice.opacity(0.045)), lineWidth: 1)
         var guides = Path()
         guides.move(to: CGPoint(x: map.center.x, y: 45))
         guides.addLine(to: CGPoint(x: map.center.x, y: size.height - 42))
@@ -202,7 +208,7 @@ struct OrbitMap: View {
                 let target = positions[.coordinator] ?? center
                 for agent in Agent.specialists {
                     if let source = positions[agent], sessions.contains(where: { $0.agent == agent && $0.state == .done }) {
-                        drawPulse(context, source: source, target: target, color: Palette.iris, age: age)
+                        drawPulse(context, source: source, target: target, color: Palette.bronze, age: age)
                     }
                 }
             }

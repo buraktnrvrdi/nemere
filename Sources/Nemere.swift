@@ -2,22 +2,22 @@ import AppKit
 import SwiftUI
 
 enum Palette {
-    static let background = Color(red: 0.035, green: 0.055, blue: 0.087)
-    static let panel = Color(red: 0.061, green: 0.081, blue: 0.122)
-    static let space = Color(red: 0.024, green: 0.040, blue: 0.073)
-    static let outline = Color(red: 0.16, green: 0.21, blue: 0.29)
+    static let background = Color(red: 0.024, green: 0.041, blue: 0.061)
+    static let panel = Color(red: 0.043, green: 0.075, blue: 0.103)
+    static let space = Color(red: 0.016, green: 0.036, blue: 0.059)
+    static let outline = Color(red: 0.13, green: 0.25, blue: 0.32)
     static let text = Color(red: 0.89, green: 0.93, blue: 0.98)
-    static let muted = Color(red: 0.57, green: 0.64, blue: 0.75)
-    static let mint = Color(red: 0.40, green: 0.98, blue: 0.76)
-    static let iris = Color(red: 0.72, green: 0.61, blue: 1)
-    static let sky = Color(red: 0.44, green: 0.72, blue: 1)
-    static let amber = Color(red: 0.99, green: 0.75, blue: 0.45)
+    static let muted = Color(red: 0.57, green: 0.70, blue: 0.77)
+    static let ice = Color(red: 0.37, green: 0.88, blue: 0.98)
+    static let bronze = Color(red: 0.83, green: 0.64, blue: 0.46)
+    static let sky = Color(red: 0.54, green: 0.74, blue: 0.96)
+    static let amber = Color(red: 0.99, green: 0.76, blue: 0.53)
     static let rose = Color(red: 1, green: 0.49, blue: 0.62)
 
     static func state(_ state: SessionState) -> Color {
         switch state {
         case .done: sky
-        case .running: mint
+        case .running: ice
         case .failed: rose
         case .stopped: amber
         case .queued: muted
@@ -106,13 +106,11 @@ struct Workspace: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            Image(systemName: "point.3.filled.connected.trianglepath.dotted")
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(Palette.mint)
-                .frame(width: 35, height: 35)
-                .background(Palette.mint.opacity(0.09), in: RoundedRectangle(cornerRadius: 7))
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Nemere").font(.system(size: 21, weight: .semibold))
+            NemereMark(size: 40)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("NEMERE")
+                    .font(.system(size: 19, weight: .semibold, design: .monospaced))
+                    .tracking(3.2)
                 Text(workflow.runFolder ?? settings.folder?.lastPathComponent ?? "Proje inceleme")
                     .font(.system(size: 11, design: .monospaced)).foregroundStyle(Palette.muted)
             }
@@ -140,7 +138,7 @@ struct Workspace: View {
             if workflow.active {
                 action("Durdur", icon: "stop.fill", tint: Palette.rose) { workflow.cancel() }
             } else {
-                action("Ajanları başlat", icon: "play.fill", tint: Palette.mint) {
+                action("Ajanları başlat", icon: "play.fill", tint: Palette.ice) {
                     settings.selected = .coordinator
                     settings.filter = .all
                     workflow.start(mode: settings.mode, folder: settings.folder, demoFailure: settings.demoFailure)
@@ -156,7 +154,11 @@ struct Workspace: View {
             .help("Çalıştırmayı JSON olarak dışa aktar")
             .accessibilityLabel("Çalıştırmayı dışa aktar")
         }
-        .padding(.bottom, 3)
+        .padding(.bottom, 8)
+        .overlay(alignment: .bottom) {
+            LinearGradient(colors: [Palette.bronze.opacity(0.75), Palette.outline, Palette.outline.opacity(0.1)], startPoint: .leading, endPoint: .trailing)
+                .frame(height: 1)
+        }
     }
 
     private func action(_ title: String, icon: String, tint: Color, onClick: @escaping () -> Void) -> some View {
@@ -175,9 +177,9 @@ struct Workspace: View {
         let usage = workflow.sessions.compactMap(\.usage)
         let elapsed = workflow.began.map { (workflow.ended ?? date).timeIntervalSince($0) }
         return HStack(spacing: 0) {
-            counter("Aktif ajan", "\(active)", Palette.mint)
+            counter("Aktif ajan", "\(active)", Palette.ice)
             counter("Tamamlanan", "\(finished) / 4", Palette.sky)
-            counter("Araç çağrısı", "\(tools)", Palette.iris)
+            counter("Araç çağrısı", "\(tools)", Palette.bronze)
             counter("Token", usage.isEmpty ? "—" : usage.reduce(0, { $0 + $1.total }).formatted(), Palette.sky)
             counter("Süre", elapsed.map(Self.duration) ?? "—", Palette.text)
         }
@@ -237,7 +239,7 @@ struct Workspace: View {
     private var inspector: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 8) {
-                PaneLabel(title: "Oturum ayrıntısı", symbol: "rectangle.and.text.magnifyingglass", tint: Palette.iris)
+                PaneLabel(title: "Oturum ayrıntısı", symbol: "rectangle.and.text.magnifyingglass", tint: Palette.bronze)
                 Text(selected?.agent.title ?? "").font(.system(size: 15, weight: .semibold))
                 Text(selected?.agent.task ?? "").font(.system(size: 11)).foregroundStyle(Palette.muted)
             }
@@ -276,7 +278,7 @@ struct Workspace: View {
         }
         let maxCount = files.first?.count ?? 1
         return VStack(alignment: .leading, spacing: 7) {
-            PaneLabel(title: "Dosya etkinliği", symbol: "waveform.path", tint: Palette.mint)
+            PaneLabel(title: "Dosya etkinliği", symbol: "waveform.path", tint: Palette.ice)
             if files.isEmpty {
                 Text("Dosya aracı çağrısı bekleniyor.").font(.system(size: 11)).foregroundStyle(Palette.muted)
             } else {
@@ -285,7 +287,7 @@ struct Workspace: View {
                         Text((file.path as NSString).lastPathComponent)
                             .lineLimit(1).foregroundStyle(Palette.text).help(file.path)
                         Spacer(minLength: 4)
-                        Capsule().fill(Palette.mint.opacity(0.75))
+                        Capsule().fill(Palette.ice.opacity(0.75))
                             .frame(width: 45 * CGFloat(file.count) / CGFloat(maxCount), height: 3)
                         Text("\(file.count)").foregroundStyle(Palette.muted)
                     }
@@ -300,7 +302,7 @@ struct Workspace: View {
         let events = workflow.activity.filter(settings.filter.includes)
         return VStack(alignment: .leading, spacing: 0) {
             HStack {
-                PaneLabel(title: "Olay akışı", symbol: "waveform", tint: Palette.iris)
+                PaneLabel(title: "Olay akışı", symbol: "waveform", tint: Palette.bronze)
                 Spacer()
                 HStack(spacing: 4) {
                     ForEach(StreamFilter.allCases) { filter in
@@ -309,8 +311,8 @@ struct Workspace: View {
                             Text(filter.rawValue)
                                 .font(.system(size: 10, weight: .medium, design: .monospaced))
                                 .padding(.horizontal, 8).padding(.vertical, 4)
-                                .foregroundStyle(chosen ? Palette.iris : Palette.muted)
-                                .background(chosen ? Palette.iris.opacity(0.13) : Color.clear, in: Capsule())
+                                .foregroundStyle(chosen ? Palette.bronze : Palette.muted)
+                                .background(chosen ? Palette.bronze.opacity(0.13) : Color.clear, in: Capsule())
                         }
                         .buttonStyle(.plain).accessibilityAddTraits(chosen ? .isSelected : [])
                     }
@@ -348,7 +350,7 @@ struct Workspace: View {
 
     private func eventRow(_ event: Activity) -> some View {
         let elapsed = event.date.timeIntervalSince(workflow.began ?? event.date)
-        let tint: Color = event.kind == .handoff ? Palette.iris : event.kind == .failure ? Palette.rose : Palette.mint
+        let tint: Color = event.kind == .handoff ? Palette.bronze : event.kind == .failure ? Palette.rose : Palette.ice
         return HStack(spacing: 8) {
             Text(Self.duration(elapsed)).foregroundStyle(Palette.muted).frame(width: 59, alignment: .leading)
             Image(systemName: event.kind.symbol).foregroundStyle(tint).frame(width: 16)
@@ -359,7 +361,7 @@ struct Workspace: View {
         }
         .font(.system(size: 10, weight: .medium, design: .monospaced))
         .padding(.horizontal, 11).padding(.vertical, 5)
-        .background(event.kind == .handoff ? Palette.iris.opacity(0.09) : Color.clear)
+        .background(event.kind == .handoff ? Palette.bronze.opacity(0.09) : Color.clear)
     }
 
     private func selectFolder() {
@@ -407,10 +409,53 @@ private struct CommandButton: ButtonStyle {
     }
 }
 
+struct NemereMark: View {
+    let size: CGFloat
+
+    private static let image: NSImage? = {
+        guard let url = Bundle.main.url(forResource: "nemere-mark", withExtension: "png") else { return nil }
+        return NSImage(contentsOf: url)
+    }()
+
+    var body: some View {
+        Group {
+            if let image = Self.image {
+                Image(nsImage: image).resizable().interpolation(.high).scaledToFit()
+            } else {
+                Text("N").font(.system(size: size * 0.5, weight: .bold, design: .monospaced))
+                    .foregroundStyle(Palette.ice)
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
+struct FacetedFrame: Shape {
+    func path(in rect: CGRect) -> Path {
+        let cut = min(8, min(rect.width, rect.height) / 3)
+        return Path { path in
+            path.move(to: CGPoint(x: rect.minX + cut, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - cut))
+            path.addLine(to: CGPoint(x: rect.maxX - cut, y: rect.maxY))
+            path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+            path.addLine(to: CGPoint(x: rect.minX, y: rect.minY + cut))
+            path.closeSubpath()
+        }
+    }
+}
+
 extension View {
     func panel() -> some View {
-        background(Palette.panel, in: RoundedRectangle(cornerRadius: 8))
-            .clipShape(RoundedRectangle(cornerRadius: 8))
-            .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Palette.outline, lineWidth: 1).allowsHitTesting(false) }
+        background(Palette.panel, in: FacetedFrame())
+            .clipShape(FacetedFrame())
+            .overlay {
+                FacetedFrame().stroke(
+                    LinearGradient(colors: [Palette.outline.opacity(0.8), Palette.outline, Palette.bronze.opacity(0.32)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing),
+                    lineWidth: 1
+                ).allowsHitTesting(false)
+            }
     }
 }

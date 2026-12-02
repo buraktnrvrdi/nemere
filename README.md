@@ -1,5 +1,7 @@
 # Nemere
 
+<img src="Assets/nemere-mark.png" width="106" alt="Nemere buz kristali amblemi">
+
 Nemere, kod incelemelerini paralel yapay zekâ oturumlarına bölen bir macOS uygulaması. Kod, test kapsamı ve dokümantasyon ajanları aynı proje üzerinde ayrı oturumlarda çalışır. Koordinatör, uzmanlar bitince raporları ve hata durumlarını alır, çelişkileri işaretler ve bir karar özeti yazar.
 
 ![Nemere demo. Uzmanlardan koordinatöre rapor devri.](docs/live.gif)
@@ -39,6 +41,8 @@ Xcode veya Command Line Tools ve Swift 5.9 veya üstü gerekir. Derleme, kullan�
 Testler paralel başlangıcı, koordinatöre devri, kısmi hatayı, dışa aktarmayı ve iptali doğrular. CLI süreci ve JSONL ayrıştırması yerel test çıktısıyla doğrulanır. Çevrimiçi model çağrısı [CLI kurulumuna ve oturuma](https://code.claude.com/docs/en/cli-reference) bağlıdır.
 
 ## Canlı harita
+
+Koyu zırh tonları haritanın zeminini oluşturur. Buz mavisi aktif oturumu, bronz rapor devrini, pembe hata durumunu gösterir.
 
 - Ajan düğümlerinin rengi oturum durumunu yansıtır. Harita sürüklenebilir, yakınlaştırılabilir ve sıfırlanabilir. Ajanı seçtiğinde sağda raporu açılır.
 - Araç çağrıları ilgili istasyona sinyal yollar. Uzman raporlarının koordinatöre devri mor bağlantılarla gösterilir. Altta olaylar filtrelenebilir.
